@@ -11,91 +11,59 @@ React + TypeScript + Vite. Ready to deploy to Vercel, Cloudflare Pages or Netlif
 - Engagement photo slideshow ("Our Story")
 - Wedding day timeline with real clock times
 - Venue section with an embedded Google Map + "Get Directions" button
-- Built-in RSVP form (name, attendance, drink preference) posting to a Google Sheet
+- Code-based RSVP form (guest name and attendance) posting to a Google Sheet
 - Background music with a play/pause button
 - Floating hearts drifting across the whole invitation
 
-## 1. Everything you'll actually want to edit lives in one file
+## 1. Invitation settings
 
 Open **`src/weddingData.ts`**. It's a plain-English config file — names,
-date, venue, timeline, photos, music, RSVP wiring — no need to touch any
-component code for day-to-day changes.
+date, venue, timeline, photos, music, and RSVP wiring. Guest invitation codes
+and names are managed separately in `src/rsvpGuests.ts`.
 
 ## Collecting RSVPs
 
-Guests reply on a form built into the invitation itself. Each reply is posted
-straight to a Google Form, which records it as a row in a Google Sheet — no
-database, no server, no submission limit. To get it as a spreadsheet:
-open the Sheet → **File → Download → Microsoft Excel (.xlsx)**.
-
-Until you finish the setup below, the RSVP section falls back to a plain link
-to `rsvpFormUrl`, so the site is never broken while you're mid-setup.
-
-### 1. Build the Google Form
-
-At [forms.google.com](https://forms.google.com) → Blank. Add **exactly three**
-questions:
-
-| # | Question | Type | Options (type these exactly) |
-|---|----------|------|------------------------------|
-| 1 | Full name | Short answer | — |
-| 2 | Will you attend? | Multiple choice | `Joyfully accepts` / `Regretfully declines` |
-| 3 | Drink preference | Multiple choice | `Alcoholic` / `Non-alcoholic` |
-
-Two settings that will silently break everything if you get them wrong:
-
-- **Leave every question NOT required.** The website does the validating, and a
-  guest who isn't attending sends no drink answer at all. A required question on
-  Google's side makes Google reject those replies.
-- **Turn OFF** "Collect email addresses", "Limit to 1 response", and anything
-  else that needs a sign-in — otherwise guests are forced to log into a Google
-  account and the reply fails.
-
-Then: **Responses** tab → the green Sheets icon → **Create** to make the Sheet.
-
-### 2. Get the four values
-
-Three-dot menu (⋮) → **Get pre-filled link** → type a dummy answer into each
-question → **Get link** → **Copy link**. You'll get something like:
-
-```
-https://docs.google.com/forms/d/e/1FAIpQLSxxxxxxxx/viewform?usp=pp_url
-  &entry.1234567890=Test+Name
-  &entry.0987654321=Joyfully+accepts
-  &entry.1122334455=Alcoholic
-```
-
-### 3. Paste them into `src/weddingData.ts`
-
-Find `rsvpConfig` and fill in the endpoint plus the three `entry.` ids, in the
-same order as the questions:
+Edit **`src/rsvpGuests.ts`** to add one unique code and guest name for each
+invitee (the file can hold all 400 guests):
 
 ```ts
-export const rsvpConfig: RsvpConfig = {
-  endpoint: 'https://docs.google.com/forms/d/e/1FAIpQLSxxxxxxxx/formResponse',
-  fields: {
-    fullName: 'entry.1234567890',
-    attending: 'entry.0987654321',
-    drink: 'entry.1122334455',
-  },
-  ...
+export const guestNamesByCode: Readonly<Record<string, string>> = {
+  GM8LXM: 'Manny Guest',
+  AB12CD: 'Alex Example',
+  // Add the rest of your codes and names here.
 };
 ```
 
-Note the endpoint ends in **`/formResponse`**, not `/viewform`.
+Send each guest a link containing their code in the `code` query parameter,
+such as `https://your-site.example/?code=GM8LXM`. Codes are matched without
+regard to letter case. The form looks up the name and asks only whether that
+person will attend. Submitting sends the code, matched name, and answer to the
+Google Form; each will appear as a separate column in its response sheet.
 
-The `options` strings in that same config are sent to Google verbatim, so they
-must match the form's answer choices character for character.
+### Configure Google Forms submission
 
-### 4. Test it before you send the invitation out
+Create a Google Form with these three questions, in this order:
 
-Submit a test reply **twice** — once accepting, once declining — and check both
-rows land in the Sheet. The declining path sends fewer fields, so it's the one
-that breaks if a question was left "required". Delete the test rows afterwards.
+1. **Invitation code** — short answer
+2. **Guest name** — short answer
+3. **Will you attend?** — multiple choice with the exact options `yes` and
+   `no` (lowercase)
 
-This matters because of how the form talks to Google: the browser hides Google's
-response from us, so the site can confirm a reply *was sent* but not that Google
-*stored* it. One test now is worth more than any amount of code.
+Link the form to a Google Sheet. Get the entry IDs by using **Get pre-filled
+link** in the form, then copy the endpoint ending in `/formResponse` and the
+three `entry.NNNNNNN` IDs into `rsvpConfig` in `src/weddingData.ts`. The
+website continues to display `Joyfully accepts` and `Regretfully declines`;
+the submission code sends `yes` or `no` to match the Google Form choices. The
+RSVP submission stays disabled until the endpoint and three distinct entry IDs
+are configured.
+
+Google Forms does not expose a readable success response to the browser. Test
+both attendance choices and confirm the rows appear in the Sheet before
+sending invitations.
+
+The guest list is included in the public website bundle, so anyone who
+inspects the site can access its codes and names. Do not treat invitation
+codes as secure authentication.
 
 ### Add your real photos
 Drop image files into the `public/` folder, e.g. `public/cover.jpg`,

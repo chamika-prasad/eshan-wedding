@@ -50,38 +50,20 @@ export interface TimelineEntry {
  * which drops each one as a row in a Google Sheet (File → Download →
  * Microsoft Excel, if you want it as a spreadsheet).
  *
- * See the "Collecting RSVPs" section of the README for how to get these
- * four values out of Google. Until `endpoint` is filled in, the RSVP
- * section falls back to a plain link to `rsvpFormUrl`.
+ * See the "Collecting RSVPs" section of the README for setup instructions.
  */
 export interface RsvpConfig {
   endpoint: string | null;
-  /** The `entry.NNNNNNN` id of each question, in the same order as the form. */
+  /** Google Form entry IDs for the code, guest name, and attendance questions. */
   fields: {
+    code: string;
     fullName: string;
     attending: string;
-    /**
-     * Legacy single Alcoholic / Non-alcoholic question. Null once the form
-     * uses the two count questions below instead.
-     */
-    // drink: string | null;
-    /**
-     * Party size and how many of them drink alcohol. Both are optional:
-     * leave them null and the form asks for a single Alcoholic /
-     * Non-alcoholic choice, as before. Fill BOTH in (after adding the two
-     * matching questions to the Google Form) and the form switches to
-     * asking "how many of you" and "how many will drink", which is what
-     * you need when guests bring a partner.
-     */
-    // guests: string | null;
-    // alcoholic: string | null;
   };
-  /** Must match the Google Form's answer choices *character for character*. */
+  /** Guest-facing labels. Google Forms stores the corresponding "yes" or "no". */
   options: {
     attendingYes: string;
     attendingNo: string;
-    // drinkAlcoholic: string;
-    // drinkNonAlcoholic: string;
   };
 }
 
@@ -111,36 +93,24 @@ export const venue: Venue = {
     ' https://maps.app.goo.gl/1q3tsHWRonPWnzze6?g_st=iw',
 }
 
-// Fallback link, used only if the form below isn't wired up yet, and shown
-// as a small "having trouble?" escape hatch under the form.
-// Tip: in Google Forms, click Send → the link (🔗) icon → copy link.
-export const rsvpFormUrl = '';
 export const rsvpDeadlineDisplay = '5th October 2026';
 
 // ── RSVP form wiring ─────────────────────────────────────────────
-// PASTE YOUR FOUR GOOGLE VALUES HERE. Replace <FORM_ID> and the three
-// entry numbers with the ones from your pre-filled link, then set
-// `endpoint` to the full URL. See README → "Collecting RSVPs".
+// Set these using the Google Form's formResponse URL and the entry IDs for
+// its Code, Name, and Attendance questions. See README → "Collecting RSVPs".
 export const rsvpConfig: RsvpConfig = {
-  endpoint:
-    'test',
+  endpoint: 'https://docs.google.com/forms/d/e/1FAIpQLSfXij11C1Hzirpan1KhN7CZPxK6wyHXdyCHw_aPGsW5LSwHUg/formResponse',
 
   fields: {
-    fullName: 'entry.1732790501', // ← question 1: Full name
-    attending: 'entry.477931726', // ← question 2: Will you attend?
-    // drink: null, // the old "Drink preference" question was deleted
-
-    // guests: 'entry.863829114', // ← question 4: Number of guests
-    // alcoholic: 'entry.408220089', // ← question 5: Guests having alcoholic drinks
+    code: 'entry.2042312834', // ← question 1: Invitation code
+    fullName: 'entry.1652404721', // ← question 2: Guest name
+    attending: 'entry.1482460186', // ← question 3: Will you attend?
   },
 
-  // These strings are sent to Google verbatim, so they must match the
-  // answer choices in the form exactly — including capitals and hyphens.
+  // These strings must match the Google Form choices exactly.
   options: {
     attendingYes: 'Joyfully accepts',
     attendingNo: 'Regretfully declines',
-    // drinkAlcoholic: 'Alcoholic',
-    // drinkNonAlcoholic: 'Non-alcoholic',
   },
 };
 
